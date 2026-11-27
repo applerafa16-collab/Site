@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HelpDesk TI | Sistema de Controle de Chamados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f1f7f3;--surf:rgba(255,255,255,.92);--ink:#07241a;--mute:#47665a;--line:#c5ddd0;
+  --acc:#047857;--acc-ink:#fff;--acc-soft:#d5f0e1;--side:#03261c;
+  --aberto:#b45309;--and:#0369a1;--ok:#15803d;--baixa:#64748b;--media:#a16207;--alta:#c2410c;--crit:#b91c1c;
+  --n1:#047857;--n2:#0f766e;--n3:#4d7c0f;--adm:#b45309;--foco:#047857;--glow:0 4px 24px rgba(4,120,87,.12);
+}
+[data-tema=escuro]{
+  --bg:#03100b;--surf:rgba(8,32,23,.82);--ink:#e3f5eb;--mute:#8aaf9c;--line:#18432f;
+  --acc:#10b981;--acc-ink:#021a11;--acc-soft:rgba(16,185,129,.14);--side:#020d09;
+  --aberto:#fbbf24;--and:#38bdf8;--ok:#4ade80;--baixa:#94a3b8;--media:#facc15;--alta:#fb923c;--crit:#f87171;
+  --n1:#10b981;--n2:#14b8a6;--n3:#84cc16;--adm:#fbbf24;--foco:#10b981;--glow:0 0 24px rgba(16,185,129,.16);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+
+/* ---------- botões e campos ---------- */
+.btn{background:var(--acc);color:var(--acc-ink);border:1px solid var(--acc);border-radius:8px;padding:9px 16px;font-weight:600;transition:filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:transparent;color:var(--acc);border-color:var(--line)}
+.btn.sec:hover:not(:disabled){background:var(--acc-soft);filter:none}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.peq{padding:5px 12px;font-size:12.5px}
+.campo{margin-bottom:14px}
+.campo label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.campo input,.campo select,.campo textarea{width:100%;font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--acc-soft)}
+.campo.erro input,.campo.erro select,.campo.erro textarea{border-color:var(--aberto)}
+.campo small{display:none;color:var(--aberto);font-size:12px;margin-top:3px}
+.campo.erro small{display:block}
+.linha{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ---------- login e cadastro ---------- */
+.tela-login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.marca{background:linear-gradient(160deg,#047857,#022c22 65%,#011a14);color:#ecfdf5;padding:56px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--line)}
+.marca .logo{font-weight:700;font-size:20px;display:flex;align-items:center;gap:10px}
+.marca h2{font-size:38px;line-height:1.15;font-weight:700;max-width:16ch}
+.marca p{color:#a7f3d0;max-width:42ch;margin-top:14px}
+.rota{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:28px;font-family:'Sora',sans-serif}
+.rota span{padding:6px 14px;border:1px solid var(--c);color:var(--c);border-radius:8px;font-weight:600;box-shadow:0 0 16px color-mix(in srgb,var(--c) 40%,transparent)}
+.rota i{width:20px;height:2px;background:linear-gradient(90deg,#ffffff,#6ee7b7)}
+.login-form{display:flex;align-items:center;justify-content:center;padding:32px}
+.login-form>div{width:100%;max-width:360px}
+.abas{display:flex;gap:4px;padding:4px;background:var(--surf);border:1px solid var(--line);border-radius:10px;margin-bottom:20px}
+.abas button{flex:1;background:none;border:0;color:var(--mute);padding:8px;border-radius:7px;font-weight:700}
+.abas button.ativo{background:var(--acc);color:var(--acc-ink)}
+.msg{display:none;padding:9px 12px;border-radius:8px;margin-bottom:14px;font-size:13px;border:1px solid var(--aberto);color:var(--aberto)}
+.msg.mostra{display:block}.msg.ok{border-color:var(--ok);color:var(--ok)}
+.nota{color:var(--mute);font-size:12.5px;margin:-4px 0 14px}
+
+/* ---------- estrutura do app ---------- */
+#app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--side);color:#cfe0de;padding:22px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+aside .logo{font-weight:800;font-size:17px;color:#fff;padding:0 10px 22px;display:flex;gap:10px;align-items:center}
+.ico{width:28px;height:28px;border-radius:8px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-size:14px;font-weight:800}
+aside nav{display:flex;flex-direction:column;gap:4px}
+aside nav button{background:none;border:0;color:inherit;text-align:left;padding:10px 12px;border-radius:8px;font-weight:500}
+aside nav button:hover{background:rgba(255,255,255,.07)}
+aside nav button.ativo{background:rgba(255,255,255,.12);color:#fff;font-weight:700}
+aside .grupo{font-size:12px;color:#7f9a97;padding:14px 12px 6px}
+aside .rodape{margin-top:auto;padding:14px 10px 0;border-top:1px solid rgba(255,255,255,.1);font-size:13px}
+aside .rodape button{background:none;border:0;color:#9fd8d1;padding:4px 0;margin-right:12px;font-size:13px}
+main{padding:28px 32px;max-width:1180px;width:100%}
+.tela{display:none}.tela.ativa{display:block}
+.ph{margin-bottom:22px}
+.ph h1{font-size:24px;font-weight:800}
+.ph p{color:var(--mute)}
+
+.grid-2{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.painel{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:20px}
+.painel h2{font-size:16px;font-weight:700;margin-bottom:14px}
+
+/* ---------- indicadores ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-top:4px solid var(--c,var(--line))}
+.card .num{font-size:30px;font-weight:800;line-height:1.2}
+.card .rotulo{color:var(--mute);font-size:13px}
+
+/* ---------- tabela ---------- */
+.ferr{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.ferr input{flex:1;min-width:180px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:5px 13px;font-size:13px;font-weight:600}
+.chip.ativo{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.rolar{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:9px 12px;font-size:12.5px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:var(--acc-soft)}
+tbody tr:last-child td{border-bottom:0}
+.vazio{text-align:center;color:var(--mute);padding:26px 0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c)}
+.s-aberto{--c:var(--aberto)}.s-andamento{--c:var(--and)}.s-resolvido{--c:var(--ok)}
+.p-baixa{--c:var(--baixa)}.p-media{--c:var(--media)}.p-alta{--c:var(--alta)}.p-critica{--c:var(--crit)}
+
+/* ---------- detalhe ---------- */
+.passos{display:flex;gap:6px;margin:4px 0 18px}
+.passo{flex:1;padding:8px 10px;border-radius:8px;background:var(--bg);color:var(--mute);font-size:12.5px;font-weight:600;text-align:center}
+.passo.feito{background:var(--acc-soft);color:var(--acc)}
+.passo.atual{background:var(--acc);color:var(--acc-ink)}
+.info{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-bottom:14px}
+.info dt{color:var(--mute)}
+.desc{background:var(--bg);border-radius:8px;padding:12px 14px}
+.acoes{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.timeline{border-left:2px solid var(--line);margin-left:6px;padding-left:18px}
+.evento{position:relative;margin-bottom:16px}
+.evento::before{content:'';position:absolute;left:-25px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.evento .quem{font-weight:700}
+.evento .quando{font-size:12px;color:var(--mute);font-weight:400;margin-left:6px}
+.comentario{display:flex;gap:10px;margin-top:14px}
+.comentario input{flex:1;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+
+#toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s}
+#toast.mostra{transform:none;opacity:1}
+
+@media(max-width:900px){
+  .tela-login{grid-template-columns:1fr}.marca{padding:28px}.marca h2{font-size:26px}
+  #app{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 14px;gap:8px}
+  aside .logo{padding:0 8px 0 0}aside nav{flex-direction:row}aside .grupo{display:none}
+  aside .rodape{margin:0 0 0 auto;border:0;padding:0}
+  main{padding:20px 16px}.grid-2,.linha{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- tema futurista ---------- */
+h1,h2,.logo,.num{font-family:'Sora','Plus Jakarta Sans',sans-serif;letter-spacing:-.01em}
+body{background:radial-gradient(900px 500px at 90% -10%,rgba(16,185,129,.14),transparent),radial-gradient(700px 500px at -10% 105%,rgba(110,231,183,.12),transparent),var(--bg)}
+.painel,.card{backdrop-filter:blur(10px);box-shadow:var(--glow)}
+.btn{background:linear-gradient(135deg,var(--acc),var(--n2));border-color:transparent}
+aside nav button.ativo{box-shadow:inset 3px 0 var(--acc)}
+.v-n1{--c:var(--n1)}.v-n2{--c:var(--n2)}.v-n3{--c:var(--n3)}.v-admin{--c:var(--adm)}.v-usuario{--c:var(--baixa)}
+.sel{font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.dist{margin-top:14px;padding:12px 14px;border:1px dashed var(--acc);border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tema-btn{position:fixed;right:20px;bottom:20px;z-index:50;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:var(--acc);font-size:21px;line-height:1;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.2);backdrop-filter:blur(10px)}
+.tema-btn:hover{background:var(--acc);color:var(--acc-ink)}
+#toast{right:auto;left:50%;transform:translate(-50%,20px)}
+#toast.mostra{transform:translate(-50%,0)}
+/* ---------- refinamento ---------- */
+body{font-size:14.5px}
+main{padding-bottom:88px}
+.ph h1{font-size:26px;letter-spacing:-.02em}
+.painel{border-radius:16px;padding:24px;box-shadow:0 1px 2px rgba(3,38,28,.06),0 12px 32px -16px rgba(3,38,28,.18)}
+[data-tema=escuro] .painel,[data-tema=escuro] .card{box-shadow:var(--glow)}
+.card{position:relative;overflow:hidden;border-top:1px solid var(--line);border-radius:14px;padding:18px 20px 18px 24px}
+.card::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:var(--c,var(--acc))}
+.card .num{font-size:32px}
+.campo input,.campo select,.campo textarea,.ferr input,.comentario input{border-radius:10px}
+.campo input[readonly]{background:var(--acc-soft);color:var(--mute);cursor:default}
+.btn{border-radius:10px;box-shadow:0 8px 18px -10px var(--acc)}
+.btn.sec,.btn:disabled{box-shadow:none}
+th{font-size:12px;letter-spacing:.02em}
+.dist{border:1px solid var(--line);background:var(--acc-soft);border-radius:12px}
+aside .badge{--c:#6ee7b7}
+aside .grupo{color:#8fb8a6}
+@media(max-width:900px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  aside{padding:12px 16px;gap:10px 12px}
+  aside nav{order:3;flex:1 1 100%;overflow-x:auto;gap:6px;padding-bottom:2px}
+  aside nav button{white-space:nowrap}
+  aside .rodape{display:flex;align-items:center;gap:12px;margin-left:auto}
+  aside .rodape>div{margin:0!important;text-align:right}
+  .painel{padding:18px}
+}
+</style>
+</head>
+<body>
+<div id="aviso" hidden style="background:#c2410c;color:#fff;padding:10px 16px;font-weight:600;text-align:center"></div>
+
+<!-- ============ LOGIN E CADASTRO ============ -->
+<section id="login" class="tela-login">
+  <div class="marca">
+    <div class="logo"><span class="ico">H</span> HelpDesk TI</div>
+    <div>
+      <h2>Todo chamado entra pelo N1 e chega a quem resolve.</h2>
+      <p>O N1 faz a triagem e distribui para o N2 ou N3. Você acompanha cada etapa até a solução.</p>
+      <div class="rota"><span style="--c:#ffffff">Chamado</span><i></i><span style="--c:#6ee7b7">N1 triagem</span><i></i><span style="--c:#5eead4">N2</span><span style="--c:#bef264">N3</span></div>
+    </div>
+    <small style="color:#86efac">Perfis: usuário, N1, N2, N3 e admin supremo</small>
+  </div>
+  <div class="login-form"><div>
+    <div class="abas"><button type="button" id="tEntrar" class="ativo" onclick="aba('entrar')">Entrar</button><button type="button" id="tCriar" onclick="aba('criar')">Criar conta</button></div>
+    <div id="authMsg" class="msg" role="alert"></div>
+    <form id="fEntrar" onsubmit="entrar(event)" novalidate>
+      <div class="campo"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" placeholder="seu.nome@empresa.com.br"><small>Informe um e-mail válido.</small></div>
+      <div class="campo"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" placeholder="••••••••"><small>Informe a senha.</small></div>
+      <button class="btn" style="width:100%">Entrar</button>
+    </form>
+    <form id="fCriar" onsubmit="cadastrar(event)" novalidate hidden>
+      <div class="campo"><label for="cNome">Nome completo</label><input id="cNome" autocomplete="name"><small>Informe seu nome.</small></div>
+      <div class="linha">
+        <div class="campo"><label for="cDep">Departamento</label><select id="cDep"><option value="">Selecione...</option><option>Financeiro</option><option>Comercial</option><option>Acadêmico</option><option>RH</option><option>TI</option><option>Outros</option></select><small>Escolha o departamento.</small></div>
+        <div class="campo"><label for="cTel">Telefone</label><input id="cTel" type="tel" placeholder="(11) 90000-0000"><small>Informe um telefone.</small></div>
+      </div>
+      <div class="campo"><label for="cEmail">E-mail</label><input id="cEmail" type="email" autocomplete="username"><small>Informe um e-mail válido.</small></div>
+      <div class="linha">
+        <div class="campo"><label for="cSenha">Senha</label><input id="cSenha" type="password" autocomplete="new-password"><small>Mínimo de 6 caracteres.</small></div>
+        <div class="campo"><label for="cSenha2">Repetir senha</label><input id="cSenha2" type="password" autocomplete="new-password"><small>As senhas não conferem.</small></div>
+      </div>
+      <p class="nota">Contas novas começam como usuário. O admin supremo define quem atende como N1, N2 ou N3.</p>
+      <button class="btn" style="width:100%">Criar conta</button>
+    </form>
+  </div></div>
+</section>
+
+<!-- ============ APLICAÇÃO ============ -->
+<div id="app" hidden>
+<aside>
+    <div class="logo"><span class="ico">H</span> HelpDesk TI</div>
+    <nav>
+      <span class="grupo">Solicitante</span>
+      <button data-t="abrir" onclick="ir('abrir')">Abrir chamado</button>
+      <span class="grupo" data-r="n1 n2 n3 admin">Atendimento</span>
+      <button data-t="painel" data-r="n1 n2 n3 admin" onclick="ir('painel')">Painel de atendimento</button>
+      <span class="grupo" data-r="admin">Administração</span>
+      <button data-t="usuarios" data-r="admin" onclick="ir('usuarios')">Usuários e níveis</button>
+    </nav>
+    <div class="rodape">
+      <div style="margin-bottom:8px"><span id="meuNome"></span><br><span id="meuPapel"></span></div>
+      <button onclick="sair()">Sair</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- TELA: ABRIR CHAMADO -->
+    <section id="abrir" class="tela">
+      <header class="ph"><h1>Abrir novo chamado</h1><p>Quanto mais detalhes, mais rápido o atendimento.</p></header>
+      <div class="grid-2">
+        <form class="painel" onsubmit="enviar(event)" novalidate>
+          <div class="linha">
+            <div class="campo"><label for="fNome">Nome *</label><input id="fNome" value="Maria Souza"><small>Informe seu nome.</small></div>
+            <div class="campo"><label for="fDep">Departamento *</label>
+              <select id="fDep"><option value="">Selecione...</option><option selected>Financeiro</option><option>Comercial</option><option>Acadêmico</option><option>RH</option><option>TI</option><option>Outros</option></select><small>Escolha o departamento.</small></div>
+          </div>
+          <div class="linha">
+            <div class="campo"><label for="fEmail">E-mail *</label><input id="fEmail" type="email" value="maria.souza@empresa.com.br"><small>Informe um e-mail válido.</small></div>
+            <div class="campo"><label for="fTel">Telefone *</label><input id="fTel" type="tel" placeholder="(11) 90000-0000"><small>Informe um telefone.</small></div>
+          </div>
+          <div class="campo"><label for="fTit">Título do problema *</label><input id="fTit" placeholder="Ex.: Computador não liga"><small>Resuma o problema em poucas palavras.</small></div>
+          <div class="linha">
+            <div class="campo"><label for="fCat">Categoria *</label>
+              <select id="fCat"><option value="">Selecione...</option><option>Hardware</option><option>Software</option><option>Rede / Internet</option><option>Impressora</option><option>E-mail</option><option>Outros</option></select><small>Escolha uma categoria.</small></div>
+            <div class="campo"><label for="fPrio">Prioridade *</label>
+              <select id="fPrio"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option><option value="critica">Crítica</option></select></div>
+          </div>
+          <div class="linha">
+            <div class="campo"><label for="fEq">Equipamento *</label><input id="fEq" placeholder="Ex.: Desktop Dell OptiPlex"><small>Informe o equipamento.</small></div>
+            <div class="campo"><label for="fNum">Número do equipamento *</label><input id="fNum" placeholder="Ex.: PC-0254"><small>Informe o número.</small></div>
+          </div>
+          <div class="campo"><label for="fDesc">Descrição do problema *</label><textarea id="fDesc" rows="4" placeholder="O que aconteceu, quando começou e quais mensagens de erro apareceram?"></textarea><small>Descreva o problema.</small></div>
+          <button class="btn">Enviar chamado</button>
+          <input type="file" id="anexo" hidden onchange="anexoNome.textContent=this.files[0]?this.files[0].name:''">
+          <button type="button" class="btn sec" onclick="anexo.click()">Anexar arquivo</button>
+          <span id="anexoNome" style="margin-left:8px;color:var(--mute);font-size:13px"></span>
+        </form>
+        <div class="painel">
+          <h2>Meus chamados</h2>
+          <div class="rolar"><table>
+            <thead><tr><th>Nº</th><th>Título</th><th>Status</th><th></th></tr></thead>
+            <tbody id="meus"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA: PAINEL DO TÉCNICO -->
+    <section id="painel" class="tela">
+      <header class="ph"><h1 id="pTitulo">Painel de atendimento</h1><p id="pSub"></p></header>
+      <div class="cards">
+        <div class="card" style="--c:var(--aberto)"><div class="num" id="nAberto"></div><div class="rotulo">Chamados abertos</div></div>
+        <div class="card" style="--c:var(--and)"><div class="num" id="nAndamento"></div><div class="rotulo">Em andamento</div></div>
+        <div class="card" style="--c:var(--ok)"><div class="num" id="nResolvido"></div><div class="rotulo">Resolvidos</div></div>
+        <div class="card" style="--c:var(--acc)"><div class="num" id="nMeus"></div><div class="rotulo">Assumidos por mim</div></div>
+      </div>
+      <div class="painel">
+        <h2>Fila de atendimento</h2>
+        <div class="ferr">
+          <input id="busca" type="search" placeholder="Buscar por número, título, solicitante ou setor" oninput="busca=this.value;renderPainel()" aria-label="Buscar chamados">
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="rolar"><table>
+          <thead><tr><th>Nº</th><th>Título</th><th>Solicitante</th><th>Setor</th><th>Prioridade</th><th>Nível</th><th>Status</th><th>Responsável</th><th></th></tr></thead>
+          <tbody id="fila"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- TELA: DETALHE -->
+    <section id="detalhe" class="tela">
+      <header class="ph">
+        <button class="btn sec peq" onclick="voltar()" style="margin-bottom:10px">Voltar</button>
+        <h1 id="dtTitulo"></h1>
+      </header>
+      <div class="grid-2">
+        <div class="painel">
+          <div class="passos" id="passos"></div>
+          <dl class="info" id="dtInfo"></dl>
+          <p class="desc" id="dtDesc"></p>
+          <div class="acoes" id="acoes">
+            <button class="btn" id="bAssumir" onclick="assumir()">Assumir chamado</button>
+            <button class="btn ok" id="bResolver" onclick="mudar('resolvido')">Marcar como resolvido</button>
+          </div>
+          <div class="dist" id="dist" hidden>
+            <label for="destino">Distribuir para</label>
+            <select id="destino" class="sel"></select>
+            <button class="btn sec" onclick="distribuir()">Encaminhar</button>
+          </div>
+          <p id="dicaAcao" style="color:var(--mute);margin-top:12px;font-size:13px"></p>
+        </div>
+        <div class="painel">
+          <h2>Histórico e comentários</h2>
+          <div class="timeline" id="dtHist"></div>
+          <div class="comentario">
+            <input id="novoComentario" placeholder="Escrever um comentário..." onkeydown="if(event.key==='Enter')comentar()" aria-label="Novo comentário">
+            <button class="btn" onclick="comentar()">Enviar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA: USUÁRIOS E NÍVEIS (admin) -->
+    <section id="usuarios" class="tela">
+      <header class="ph"><h1>Usuários e níveis</h1><p>N1 recebe e distribui. N2 e N3 resolvem o que o N1 encaminha. Só o admin supremo altera níveis.</p></header>
+      <div class="painel"><div class="rolar"><table>
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Setor</th><th>Nível de acesso</th></tr></thead>
+        <tbody id="usrs"></tbody>
+      </table></div></div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" role="status"></div>
+<button id="btnTema" class="tema-btn" type="button" onclick="alternarTema()"></button>
+
+<script>
+async function api(arq,acao,dados){
+  let r,j=null;
+  try{r=await fetch(arq+'.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'helpdesk'},body:JSON.stringify({acao,...dados})})}
+  catch(e){throw new Error('Sem conexão com o servidor. Abra o site por http://localhost/helpdesk/ com Apache e MySQL ligados.')}
+  try{j=await r.json()}catch(e){throw new Error('O servidor PHP não respondeu. Abra o site por http://localhost/helpdesk/ (não pelo arquivo) e confira o config.php.')}
+  if(!r.ok){
+    if(r.status===401&&eu){reset();msg('Sessão expirada. Entre novamente.')}
+    throw new Error(j.erro||'Erro no servidor.');
+  }
+  return j;
+}
+let eu=null,chamados=[],atual=null,filtro='todos',busca='',volta='painel';
+const ST={aberto:'Aberto',andamento:'Em andamento',resolvido:'Resolvido'};
+const PR={baixa:'Baixa',media:'Média',alta:'Alta',critica:'Crítica'};
+const PESO={critica:0,alta:1,media:2,baixa:3};
+const PAPEL={usuario:'Usuário',n1:'N1',n2:'N2',n3:'N3',admin:'Admin supremo'};
+const TEC=['n1','n2','n3'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const bs=k=>`<span class="badge s-${k}">${ST[k]}</span>`;
+const bp=k=>`<span class="badge p-${k}">${PR[k]}</span>`;
+const bv=k=>`<span class="badge v-${k||'n1'}">${PAPEL[k||'n1']}</span>`;
+const fmt=d=>new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}).replace(',','');
+const ehTec=()=>!!eu&&(TEC.includes(eu.papel)||eu.papel==='admin');
+const pode=c=>eu.papel==='admin'||(TEC.includes(eu.papel)&&c.nivel===eu.papel);
+const autor=()=>eu.papel==='usuario'?eu.nome:`${eu.nome} (${PAPEL[eu.papel]})`;
+function avisar(m){const a=$('aviso');a.textContent=m;a.hidden=!m}
+function msg(m,ok){const e=$('authMsg');e.textContent=m||'';e.className='msg'+(m?' mostra':'')+(ok?' ok':'')}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('mostra');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('mostra'),2600)}
+function alternarTema(){const d=document.documentElement;d.dataset.tema=d.dataset.tema==='escuro'?'claro':'escuro';try{localStorage.setItem('tema',d.dataset.tema)}catch(e){}rotuloTema()}
+function rotuloTema(){const e=document.documentElement.dataset.tema==='escuro',b=$('btnTema');b.textContent=e?'\u2600':'\u263E';b.title=b.ariaLabel=e?'Mudar para tema claro':'Mudar para tema escuro'}
+try{document.documentElement.dataset.tema=localStorage.getItem('tema')||'claro'}catch(e){}
+rotuloTema();
+
+/* ---------- login, cadastro e sessão ---------- */
+function aba(k){const e=k==='entrar';$('fEntrar').hidden=!e;$('fCriar').hidden=e;$('tEntrar').classList.toggle('ativo',e);$('tCriar').classList.toggle('ativo',!e);msg('')}
+const erroAuth=e=>(e&&e.message)||'Não foi possível concluir.';
+function validar(ids){
+  let p=null;
+  ids.forEach(id=>{
+    const el=$(id);let ok=!!el.value.trim()&&(el.type!=='email'||el.checkValidity());
+    if(id==='cSenha')ok=el.value.length>=6;
+    if(id==='cSenha2')ok=!!el.value&&el.value===$('cSenha').value;
+    el.closest('.campo').classList.toggle('erro',!ok);
+    if(!ok&&!p)p=el;
+  });
+  if(p)p.focus();
+  return !p;
+}
+async function entrar(e){
+  e.preventDefault();msg('');
+  if(!validar(['lEmail','lSenha']))return;
+  const b=e.target.querySelector('button');b.disabled=true;
+  let r;
+  try{r=await api('auth','login',{email:$('lEmail').value.trim(),senha:$('lSenha').value})}
+  catch(err){msg(erroAuth(err));return}
+  finally{b.disabled=false}
+  await iniciar(r.usuario);
+}
+async function cadastrar(e){
+  e.preventDefault();msg('');
+  if(!validar(['cNome','cDep','cTel','cEmail','cSenha','cSenha2']))return;
+  const b=e.target.querySelector('button.btn');b.disabled=true;
+  let r;
+  try{r=await api('auth','cadastrar',{nome:$('cNome').value.trim(),setor:$('cDep').value,tel:$('cTel').value.trim(),email:$('cEmail').value.trim(),senha:$('cSenha').value})}
+  catch(err){msg(erroAuth(err));return}
+  finally{b.disabled=false}
+  await iniciar(r.usuario);
+}
+async function iniciar(u){
+  eu=u;
+  $('meuNome').textContent=eu.nome;$('meuPapel').innerHTML=bv(eu.papel);
+  document.querySelectorAll('[data-r]').forEach(el=>el.hidden=!el.dataset.r.split(' ').includes(eu.papel));
+  $('fNome').value=eu.nome;$('fNome').readOnly=true;$('fEmail').value=eu.email;$('fEmail').readOnly=true;$('fTel').value=eu.tel||'';
+  $('fDep').value=[...$('fDep').options].some(o=>o.value===eu.setor)?eu.setor:'';
+  ['lSenha','cSenha','cSenha2'].forEach(id=>$(id).value='');
+  await carregar();
+  ir(ehTec()?'painel':'abrir');
+}
+function reset(){eu=null;chamados=[];atual=null;ir('login')}
+async function sair(){try{await api('auth','sair')}catch(e){}reset()}
+
+/* ---------- navegação ---------- */
+function ir(id){
+  const login=id==='login';
+  $('login').hidden=!login;$('app').hidden=login;
+  if(login){aba('entrar');return}
+  if({painel:!ehTec(),usuarios:!eu||eu.papel!=='admin'}[id])id='abrir';
+  document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('ativa',t.id===id));
+  const nav=id==='detalhe'?volta:id;
+  document.querySelectorAll('aside nav button').forEach(b=>b.classList.toggle('ativo',b.dataset.t===nav));
+  scrollTo(0,0);
+  if(id==='usuarios')carregarUsuarios();
+}
+function voltar(){ir(volta)}
+
+/* ---------- chamados ---------- */
+async function carregar(){
+  let r;
+  try{r=await api('chamados','listar')}catch(e){avisar(e.message);return}
+  avisar('');
+  chamados=r.chamados.map(c=>({...c,desc:c.descricao,hist:c.historico.map(x=>[x.autor,fmt(x.quando),x.texto])}));
+  renderMeus();renderPainel();
+}
+async function recarregarAtual(){
+  const n=atual.n;
+  await carregar();
+  atual=chamados.find(c=>c.n===n)||atual;
+  renderDetalhe();
+}
+function renderMeus(){
+  const m=chamados.filter(c=>c.solicitante_id===eu.id);
+  $('meus').innerHTML=m.length?m.map(c=>`<tr><td>#${c.n}</td><td>${esc(c.titulo)}</td><td>${bs(c.status)}</td><td><button class="btn sec peq" onclick="verChamado(${c.n},'abrir')">Ver</button></td></tr>`).join(''):'<tr><td colspan="4" class="vazio">Você ainda não abriu chamados.</td></tr>';
+}
+function renderPainel(){
+  if(!ehTec())return;
+  const base=chamados.filter(c=>eu.papel==='admin'||eu.papel==='n1'||c.nivel===eu.papel);
+  const q=s=>base.filter(c=>c.status===s).length;
+  $('pTitulo').textContent=eu.papel==='n1'?'Triagem do N1':eu.papel==='admin'?'Painel do admin supremo':'Fila do '+PAPEL[eu.papel];
+  $('pSub').textContent=eu.nome+' | '+PAPEL[eu.papel]+(eu.papel==='n1'?': distribua os chamados novos para N2 ou N3':'');
+  $('nAberto').textContent=q('aberto');$('nAndamento').textContent=q('andamento');$('nResolvido').textContent=q('resolvido');
+  $('nMeus').textContent=base.filter(c=>c.status==='andamento'&&c.atendente_id===eu.id).length;
+  $('chips').innerHTML=[['todos','Todos'],['aberto','Abertos'],['andamento','Em andamento'],['resolvido','Resolvidos']]
+    .map(([k,r])=>`<button class="chip ${filtro===k?'ativo':''}" onclick="filtro='${k}';renderPainel()">${r}</button>`).join('');
+  const t=busca.trim().toLowerCase();
+  const lista=base
+    .filter(c=>filtro==='todos'||c.status===filtro)
+    .filter(c=>!t||[c.n,c.titulo,c.nome,c.setor].join(' ').toLowerCase().includes(t))
+    .sort((a,b)=>(a.status==='resolvido')-(b.status==='resolvido')||PESO[a.prio]-PESO[b.prio]||b.n-a.n);
+  $('fila').innerHTML=lista.length?lista.map(c=>`<tr><td>#${c.n}</td><td>${esc(c.titulo)}</td><td>${esc(c.nome)}</td><td>${esc(c.setor)}</td><td>${bp(c.prio)}</td><td>${bv(c.nivel)}</td><td>${bs(c.status)}</td><td>${esc(c.atendente||'—')}</td>
+    <td><button class="btn sec peq" onclick="verChamado(${c.n},'painel')">Ver</button></td></tr>`).join(''):'<tr><td colspan="9" class="vazio">Nenhum chamado encontrado com esses filtros.</td></tr>';
+}
+function renderDetalhe(){
+  const c=atual,ordem=['aberto','andamento','resolvido'],i=ordem.indexOf(c.status);
+  $('dtTitulo').textContent=`#${c.n} ${c.titulo}`;
+  $('passos').innerHTML=ordem.map((s,k)=>`<div class="passo ${k<i?'feito':k===i?'atual':''}">${ST[s]}</div>`).join('');
+  $('dtInfo').innerHTML=`<dt>Solicitante</dt><dd>${esc(c.nome)} (${esc(c.setor)})</dd>
+    <dt>Contato</dt><dd>${esc(c.email)} | ${esc(c.tel)}</dd>
+    <dt>Equipamento</dt><dd>${esc(c.equip)} (${esc(c.num)})</dd>
+    <dt>Categoria</dt><dd>${esc(c.cat)}</dd>
+    <dt>Prioridade</dt><dd>${bp(c.prio)}</dd>
+    <dt>Nível atual</dt><dd>${bv(c.nivel)}</dd>
+    <dt>Responsável</dt><dd>${esc(c.atendente||'Ninguém assumiu ainda')}</dd>`;
+  $('dtDesc').textContent=c.desc;
+  const p=ehTec()&&pode(c)&&c.status!=='resolvido';
+  const meu=eu.papel==='admin'||c.atendente_id===eu.id;
+  $('acoes').hidden=!ehTec();
+  $('bAssumir').disabled=!(p&&c.status==='aberto');
+  $('bResolver').disabled=!(p&&c.status==='andamento'&&meu);
+  const dist=p&&(eu.papel==='n1'||eu.papel==='admin');
+  $('dist').hidden=!dist;
+  if(dist)$('destino').innerHTML=TEC.filter(k=>k!==c.nivel).map(k=>`<option value="${k}">${PAPEL[k]}</option>`).join('');
+  $('dicaAcao').textContent=!ehTec()?'Você acompanha o andamento por aqui. O N1 recebe e distribui o chamado.':
+    c.status==='resolvido'?'Chamado resolvido.':
+    !pode(c)?`Este chamado está no ${PAPEL[c.nivel]}. Só esse nível e o admin supremo atuam nele.`:
+    (c.status==='andamento'&&!meu)?'Outro técnico já assumiu este chamado.':'';
+  $('dtHist').innerHTML=c.hist.map(h=>`<div class="evento"><div class="quem">${esc(h[0])}<span class="quando">${esc(h[1])}</span></div><div>${esc(h[2])}</div></div>`).join('');
+}
+function verChamado(n,o){atual=chamados.find(c=>c.n===n);volta=o||'painel';renderDetalhe();ir('detalhe')}
+async function acao(nome,dados,aviso){
+  try{await api('chamados',nome,{n:atual.n,...dados})}catch(e){toast(e.message);return}
+  await recarregarAtual();
+  toast(aviso);
+}
+const assumir=()=>acao('assumir',{},'Chamado assumido');
+const mudar=()=>acao('resolver',{},'Chamado resolvido');
+function distribuir(){const d=$('destino').value;return acao('distribuir',{destino:d},'Chamado encaminhado ao '+PAPEL[d])}
+async function comentar(){
+  const t=$('novoComentario').value.trim();
+  if(!t)return;
+  try{await api('chamados','comentar',{n:atual.n,texto:t})}catch(e){toast(e.message);return}
+  $('novoComentario').value='';
+  await recarregarAtual();
+}
+async function enviar(e){
+  e.preventDefault();
+  if(!validar(['fNome','fDep','fEmail','fTel','fTit','fCat','fEq','fNum','fDesc'])){toast('Preencha os campos obrigatórios');return}
+  const v=id=>$(id).value.trim();
+  let r;
+  try{r=await api('chamados','criar',{setor:v('fDep'),tel:v('fTel'),titulo:v('fTit'),cat:v('fCat'),prio:v('fPrio'),equip:v('fEq'),num:v('fNum'),descricao:v('fDesc')})}
+  catch(err){toast(err.message);return}
+  ['fTit','fCat','fEq','fNum','fDesc'].forEach(id=>$(id).value='');$('fPrio').value='media';
+  $('anexo').value='';$('anexoNome').textContent='';
+  await carregar();
+  toast(`Chamado #${r.n} enviado ao N1`);
+}
+
+/* ---------- admin: usuários e níveis ---------- */
+async function carregarUsuarios(){
+  let r;
+  try{r=await api('usuarios','listar')}catch(e){toast(e.message);return}
+  $('usrs').innerHTML=r.usuarios.map(u=>`<tr><td>${esc(u.nome)}</td><td>${esc(u.email)}</td><td>${esc(u.setor||'')}</td><td>
+    <select class="sel" aria-label="Nível de ${esc(u.nome)}" ${u.id===eu.id?'disabled':''} onchange="mudarPapel(${u.id},this.value)">
+    ${Object.keys(PAPEL).map(k=>`<option value="${k}" ${k===u.papel?'selected':''}>${PAPEL[k]}</option>`).join('')}</select></td></tr>`).join('');
+}
+async function mudarPapel(id,p){
+  try{await api('usuarios','papel',{id,papel:p});toast('Nível atualizado')}catch(e){toast(e.message)}
+  carregarUsuarios();
+}
+
+/* ---------- início ---------- */
+ir('login');
+api('auth','me').then(r=>{if(r.usuario)iniciar(r.usuario)}).catch(e=>avisar(e.message));
+</script>
+</body>
+</html>
